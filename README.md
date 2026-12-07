@@ -28,6 +28,8 @@ docs/
 acm -H skill install https://github.com/yama662607/agent-tools/tree/main/skills/molecular-blender -t codex
 ```
 
+更新は `acm skill outdated molecular-blender` で確認し、`acm -g skill update molecular-blender` で公開元から取り込みます。コピーで配布した環境は `acm -H skill update molecular-blender -t codex` で配置先にも反映できます。
+
 ## 使い方（役割分担）
 - **探索**: `arxiv-mcp`（arXiv）/ `semantic-scholar`（関連・引用・重要度）/ `web-search-antigravity`（深掘り・任意）。
 - **検証（ハルシネーション対策の核）**: `crossref-mcp`（DOI→正式書誌）/ `doi-mcp`（複数DB照合）。**DOI 一致を最優先、タイトルだけの曖昧一致は慎重に**。
