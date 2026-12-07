@@ -30,7 +30,7 @@ scene.cycles.samples=a.samples
 if a.transparent:
     scene.render.film_transparent=True
     for o in scene.objects:
-        if o.name.startswith("Substrate •"): o.hide_render=True
+        if o.name.startswith(("Substrate •", "Lower glass •")): o.hide_render=True
 if a.camera: scene.camera=scene.objects[a.camera]
 if a.frame: scene.frame_set(a.frame)
 out=a.output.resolve()

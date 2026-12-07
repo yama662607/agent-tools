@@ -3,6 +3,8 @@ from pathlib import Path
 from collections import defaultdict
 import math
 import os
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -115,29 +117,16 @@ def save(name):
     sc.render.filepath='//'+name+'_'
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT/(name+'.blend')), compress=True)
 
-def glide():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    sc=bpy.context.scene
-    sc.name="Surface gliding • minus end leads"
-    mats={k:material(n,rgb) for k,n,rgb in [
-        ('A','α tubulin • jade',(.045,.40,.42)),('B','β tubulin • blue',(.062,.22,.36)),
-        ('K','Kinesin • amber',(.93,.35,.055))]}
-    other=material("Kinesin partner • apricot",(.99,.56,.15))
-    tether=material("Coiled coil • copper",(.48,.15,.045))
-    unit=collection("αβ • 3J8Y dimer",False)
-    meshes={}
-    centers={}
-    for k in mats:
-        data=np.load(HERE/'envelopes'/f'{k}.npz')
-        center=data['v'].mean(axis=0)
-        centers[k]=Vector(center)
-        mesh=face_mesh(k,data['v']-center,data['f'],mats[k])
-        mesh.polygons.foreach_set('use_smooth', np.ones(len(mesh.polygons),dtype=bool))
-        meshes[k]=mesh
-        if k!='K':
-            o=object_in(unit,mats[k].name,mesh)
-            o.location=center-Vector((0,0,-10.45))
-            asset(o,'3J8Y • smoothed chain envelope, nm')
+def lattice():
+    unit = collection("αβ • 3J8Y dimer", False)
+    for chain, name, rgb in [("A", "α tubulin • jade", (.045,.40,.42)), ("B", "β tubulin • blue", (.062,.22,.36))]:
+        with np.load(HERE / "envelopes" / f"{chain}.npz") as data:
+            center = data["v"].mean(axis=0)
+            mesh = face_mesh(chain, data["v"] - center, data["f"], material(name, rgb))
+        mesh.polygons.foreach_set("use_smooth", np.ones(len(mesh.polygons), dtype=bool))
+        obj = object_in(unit, name, mesh)
+        obj.location = Vector(center) - Vector((0,0,-10.45))
+        asset(obj, "3J8Y • smoothed chain envelope, nm")
     asset(unit,'Alpha/beta pair. Local +X points towards the plus end.')
     mt=collection("Microtubule • 13 protofilaments",False)
     asset(mt,'13:3 lattice segment, plus end along +X. Origin at lumen centre.')
@@ -152,75 +141,8 @@ def glide():
             o.empty_display_size=.35
             o.rotation_euler.x=a
             o.location=((j-(COUNT-1)/2)*REPEAT+offset,10.45*math.sin(a),-10.45*math.cos(a))
-    scene_parts=collection("Filament motion")
-    mtobj=object_in(scene_parts,'Microtubule • translates toward −X')
-    mtobj.instance_type='COLLECTION'
-    mtobj.instance_collection=mt
-    mtobj.location.z=HEIGHT
-    # Four illustrative steps. Offset the initial segment for symmetric framing.
-    travel=4*REPEAT
-    sc.frame_end=97
-    body_length=(COUNT-1)*REPEAT
-    for frame in range(1,98):
-        t=(frame-1)/24
-        mtobj.location.x=travel/2-t*REPEAT
-        mtobj.keyframe_insert(data_path='location',frame=frame)
-    for i in (-1,0,1):
-        c=collection(f"Motor {i+2} • fixed base")
-        start=(i*3 + (0.5 if COUNT%2==0 else 0))*REPEAT
-        fork=Vector((start+centers['K'].x+REPEAT/2,0,HEIGHT-18.0))
-        for idx,mat in enumerate((tether,other)):
-            points=[]
-            for j in range(91):
-                z=fork.z*j/90
-                angle=z*TAU/5.4 + math.pi*idx
-                points.append((fork.x+.46*math.cos(angle),.46*math.sin(angle),z))
-            tube(c,'Stalk • schematic helix',points,.32,mat)
-        for idx,mat in enumerate((mats['K'],other)):
-            head=object_in(c,f'Head {idx+1} • 3J8Y K',meshes['K'])
-            head.material_slots[0].link='OBJECT'
-            head.material_slots[0].material=mat
-            neck=tube(c,'Neck linker • schematic',[(0,0,0),(0,0,1)],.29,mat)
-            for frame in range(1,98):
-                t=(frame-1)/24
-                step=min(int(t),3)
-                phase=t-step
-                stepping=(step%2==idx)
-                site=idx+2*((step+1-idx)//2)
-                # The two bound positions straddle the anchored stalk.
-                advance=(1-math.cos(math.pi*phase)) if stepping else 0
-                lift=math.sin(math.pi*phase)**2 if stepping else 0
-                delta=Vector((start+(site+advance-t)*REPEAT,(-1 if idx else 1)*4.8*lift,HEIGHT-2.1*lift))
-                head.location=centers['K']+delta
-                # Last resolved C-alpha, chain K residue 334.
-                tip=Vector((5.3119,.9516,-14.8653))+delta
-                neck.location=fork
-                neck.rotation_euler=(tip-fork).to_track_quat('Z','Y').to_euler()
-                neck.scale.z=(tip-fork).length
-                head.keyframe_insert(data_path='location',frame=frame)
-                for prop in ('rotation_euler','scale'):
-                    neck.keyframe_insert(data_path=prop,frame=frame)
-    sc.frame_set(49)
-    studio(max(body_length+52,140),(1,0,22),(0.56,-1,.32))
-    sc['Motion']='Illustrative slowed hand-over-hand kinematics, 8.2 nm per step. +X is the plus end.'
-    cam=sc.camera.copy()
-    cam.data=sc.camera.data.copy()
-    cam.name="Motor contact"
-    sc.camera.users_collection[0].objects.link(cam)
-    cam.data.ortho_scale=44
-    target=Vector((6,0,17))
-    cam.location=target+Vector((12,-80,2))
-    aim(cam,target)
-    motor=collection("Kinesin • anchored pair",False)
-    for o in bpy.data.collections["Motor 2 • fixed base"].objects:
-        part=o.copy()
-        part.animation_data_clear()
-        motor.objects.link(part)
-        if o.name.startswith("Head 1"):
-            asset(part,"Static kinesin-1 head, 3J8Y chain K. Local origin at envelope centre.")
-    motor.instance_offset=(centers['K'].x+REPEAT/2,0,0)
-    asset(motor,"Two modelled heads and schematic linkers/stalk. Place the collection origin on the substrate.")
-    save('Gliding')
+    return mt
+
 
 def dna():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -290,5 +212,6 @@ def dna():
     studio(6.65,(0,0,0),(.02,-1,.17),False)
     save('DNA')
 if __name__=="__main__":
+    from walking import glide
     glide()
     dna()

@@ -13,21 +13,20 @@ description: 微小管・キネシン滑走系や DNA の縮尺付き研究図�
 
 ## 滑走系と DNA のテンプレートを作る
 
-新しい出力先と座標フォルダを用意する。基本の滑走系は 13 本の原線維に 3J8Y のチューブリンとモーター頭部を使う。二つ目の頭部、柄、固定法、歩行の軌道は説明用。1BNA は結晶中の 12 bp の二重鎖に使う。[PDB 3J8Y](https://www.rcsb.org/structure/3J8Y)・[PDB 1BNA](https://www.rcsb.org/structure/1BNA)
+キネシンの滑走には、9L7M の頭部と 9PMB の重鎖 A/B（残基 338–560）から作る既定の改訂モデルを使う。動く3個のモーターは両頭に 9L7M 鎖 K を使い、位相をずらして歩く。静止二頭結合部品は後頭に 4HNA、前頭に 9L7M を使う。これらは KIF5C 用の同族 KIF5B 鋳型。ガラス側の固定は BSA（4F5S）、アビジン系の核（2AVI）、ビオチン、AviTag の例。分子の表面は構造座標に基づき、固定姿勢、柔軟なタグ、歩行軌道と速度は作図上の仮定。3J8Y は微小管格子に、1BNA は DNA に使う。[9L7M](https://www.rcsb.org/structure/9L7M)・[9PMB](https://www.rcsb.org/structure/9PMB)・[4HNA](https://www.rcsb.org/structure/4HNA)
+
+以前の `Gliding.blend` に `Stalk • schematic helix` や `Head 1 • 3J8Y K` があれば旧版。改訂版の動画を依頼されたら、新しい出力先に再生成して保存済みシーンを検査する。以下の `surfaces.py` は不足している公開座標を RCSB から取得し、固定分子には biological assembly 1 を使う。すでに同じ入力があれば再利用する。
 
 ```sh
 script="$SKILL_DIR/scripts"
 export MOLECULE_OUTPUT="$PWD/figures"
 export MOLECULE_DATA="$PWD/template-input"
-mkdir -p "$MOLECULE_OUTPUT" "$MOLECULE_DATA/coordinates"
-for id in 3J8Y 1BNA; do
-  curl -fLsS "https://files.rcsb.org/download/$id.pdb" -o "$MOLECULE_DATA/coordinates/$id.pdb" || exit 1
-done
 uv run "$script/surfaces.py"
 blender -b --factory-startup -Y --python-exit-code 1 -P "$script/build.py"
+blender -b --factory-startup -Y "$MOLECULE_OUTPUT/Gliding.blend" --python-exit-code 1 -P "$script/verify_walking.py"
 ```
 
-`Gliding.blend` に滑走系と「Motor contact」の接写カメラ、`DNA.blend` に実験座標の二重鎖ができる。以下で 42 bp の理想 B-DNA と、二本の微小管の間に置く説明用の架橋を生成できる。理想鎖は 1 段 0.34 nm、1 回転 10.5 bp。鎖の軸は局所 +X。塩基対中心間の全長は (bp − 1) × 0.34 nm。
+`Gliding.blend` に全景から接写へ移る滑走系と固定の「Motor contact」カメラ、`DNA.blend` に実験座標の二重鎖ができる。以下で 42 bp の理想 B-DNA と、二本の微小管の間に置く説明用の架橋を生成できる。理想鎖は 1 段 0.34 nm、1 回転 10.5 bp。鎖の軸は局所 +X。塩基対中心間の全長は (bp − 1) × 0.34 nm。
 
 ```sh
 export DNA_BP=42
@@ -41,7 +40,7 @@ blender -b --factory-startup -Y --python-exit-code 1 -P "$script/bridge.py"
 blender -b --factory-startup -Y "$MOLECULE_OUTPUT/Gliding.blend" --python-exit-code 1 -P "$script/render.py" -- "$MOLECULE_OUTPUT/contact.png" --camera 'Motor contact' --frame 49 --width 2560
 ```
 
-連番は空のディレクトリに `--frames` を指定して描画する。既定は 1〜97 フレーム。接写で歩行を見るときはモーターの足場を固定し、微小管が頭部の歩行と逆向きに進むことを確認する。フレーム数と表示速度はアニメーション設定。
+連番は空のディレクトリに `--frames` を指定して描画する。既定は 1〜216 フレーム（24 fps、9 秒）。接写で歩行を見るときはモーターの足場を固定し、微小管が頭部の歩行と逆向きに進むことを確認する。フレーム数と表示速度はアニメーション設定。
 
 ```sh
 blender -b --factory-startup -Y "$MOLECULE_OUTPUT/Gliding.blend" --python-exit-code 1 -P "$script/render.py" -- "$MOLECULE_OUTPUT/frames/glide_" --frames --width 1280 --samples 12
