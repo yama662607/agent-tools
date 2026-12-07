@@ -33,30 +33,31 @@ duplex=load_asset(f"Duplex-{bp}bp.blend",f"B-DNA • {bp} bp • idealized")
 length=(bp-1)*duplex["rise_nm"]
 spacing=length+28
 parts=collection("Assembly • local nanometre scale")
+height = motor.get("axis_height_nm", 32.0)
 for sign in (-1,1):
     y=sign*spacing/2
-    place(parts,filament,"Microtubule", (0,y,32))
+    place(parts,filament,"Microtubule", (0,y,height))
     for x in (-24.6,0,24.6):
         # Source motor origin is its foot. Read actual anchor offset from the collection.
-        place(parts,motor,"Surface-bound motor",(x+motor.instance_offset.x,y,0))
+        place(parts,motor,"Surface-bound motor",Vector((x,y,0)) + motor.instance_offset)
 bpy.context.view_layer.update()
 deps=bpy.context.evaluated_depsgraph_get()
 hits=[]
 for sign in (-1,1):
-    ok,pt,*_=scene.ray_cast(deps,Vector((2,0,32)),Vector((0,sign,0)))
+    ok,pt,*_=scene.ray_cast(deps,Vector((2,0,height)),Vector((0,sign,0)))
     if not ok: raise ValueError("No tubulin surface in bridge direction")
     hits.append(pt.copy())
 gap=hits[1].y-hits[0].y
 if gap<length: raise ValueError("Duplex is longer than the available gap")
 start_y=(hits[0].y+hits[1].y-length)/2
-link=place(parts,duplex,"DNA bridge",(2,start_y,32))
+link=place(parts,duplex,"DNA bridge",(2,start_y,height))
 link.rotation_euler.z=pi/2
 # Illustrative terminal links join the end of a backbone to the facing surface.
 connector=material("Terminal attachment • schematic",(.56,.29,.49))
 from math import cos, sin, tau
 for idx,hit in zip((0,bp-1),hits):
     angle=tau*idx/10.5
-    end=(2-.9*cos(angle),start_y+.34*idx,32+.9*sin(angle))
+    end=(2-.9*cos(angle),start_y+.34*idx,height+.9*sin(angle))
     tube(parts,"Terminal attachment",[end,hit],.18,connector)
 scene["Scope"]="Illustrative single-duplex connection. Terminal chemistry and binding sites unspecified."
 scene["Facing surfaces at bridge axis (nm)"]=gap
