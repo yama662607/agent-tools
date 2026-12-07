@@ -9,7 +9,7 @@ description: 微小管・キネシン滑走系や DNA の縮尺付き研究図�
 
 ## 個別の構造から Blender 部品を作る
 
-[構造の取得・予測・Blender 部品化](references/structures.md) を参照。検索、実験構造の鎖・残基の指定、AlphaFold DB からの取得、ローカル ColabFold と理想ペプチドの生成、実寸の検査を扱う。出力の .blend は File → Append → Object から読み込める。原子座標から作った部品は元の座標系を保持する。1 Blender 単位は 1 nm。
+[構造の取得・予測・Blender 部品化](references/structures.md) を参照。検索、実験構造の鎖・残基の指定、AlphaFold DB からの取得、ローカル ColabFold と理想ペプチドの生成、実寸の検査、個別アセットのスケールバー付き透過 PNG と編集用シーンの保存を扱う。出力の .blend は File → Append → Object から読み込める。原子座標から作った部品は元の座標系を保持する。1 Blender 単位は 1 nm。
 
 ## 滑走系と DNA のテンプレートを作る
 
