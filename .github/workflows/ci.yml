@@ -14,5 +14,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -c "import json; [print(p['source']['repo']) for p in json.load(open('.claude-plugin/marketplace.json'))['plugins']]" |
+          python3 -c "import json, re; c = [p['source']['repo'] for p in json.load(open('.claude-plugin/marketplace.json'))['plugins']]; x = [re.sub(r'^https://github.com/|[.]git$', '', p['source']['url']) for p in json.load(open('.agents/plugins/marketplace.json'))['plugins']]; assert sorted(c) == sorted(x), (c, x); print(chr(10).join(c))" |
             while read -r repo; do gh api "repos/$repo" --jq .full_name; done
