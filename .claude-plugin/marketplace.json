@@ -1,0 +1,31 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "agent-tools",
+  "description": "yama662607 が公開しているエージェント用スキルの索引",
+  "owner": {
+    "name": "yama662607"
+  },
+  "plugins": [
+    {
+      "name": "paper-research",
+      "description": "論文の探索・DOI 検証・選別と、京大 EZproxy 経由での Zotero 保存",
+      "source": { "source": "github", "repo": "yama662607/paper-research" },
+      "category": "productivity",
+      "homepage": "https://github.com/yama662607/paper-research"
+    },
+    {
+      "name": "slide-creator",
+      "description": "PowerPoint（.pptx）の作成・編集・検査。ストーリーボード、数式、動画、学術ポスターに対応",
+      "source": { "source": "github", "repo": "yama662607/slide-creator" },
+      "category": "productivity",
+      "homepage": "https://github.com/yama662607/slide-creator"
+    },
+    {
+      "name": "molecular-blender",
+      "description": "微小管・キネシン滑走系や DNA の縮尺付き研究図、Blender 部品、滑走動画",
+      "source": { "source": "github", "repo": "yama662607/molecular-blender" },
+      "category": "productivity",
+      "homepage": "https://github.com/yama662607/molecular-blender"
+    }
+  ]
+}

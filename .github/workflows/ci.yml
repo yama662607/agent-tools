@@ -1,0 +1,18 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  marketplace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that every listed plugin repository exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -c "import json; [print(p['source']['repo']) for p in json.load(open('.claude-plugin/marketplace.json'))['plugins']]" |
+            while read -r repo; do gh api "repos/$repo" --jq .full_name; done
